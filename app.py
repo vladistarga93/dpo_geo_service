@@ -155,6 +155,10 @@ with control_col:  # Наполняем правую колонку.
             "Количество ячеек ниже порога",
             len(low_cells)
         )
+        st.metric(
+            "Общее количество гексагонов",
+            len(results_geo)
+        )
 
     if results_geo is not None:  # Экспорт доступен после успешного расчёта.
         st.download_button(  # Экспорт результата.
