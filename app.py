@@ -135,6 +135,26 @@ with control_col:  # Наполняем правую колонку.
         disabled=not has_results,    # Неактивна, если нет результатов
         on_click=clear_results,  # Передаём событие обработчику очистки.
     )
+    
+    low_cells = None
+
+    if has_results:
+        threshold = st.slider(
+            "Порог индекса",
+            min_value=-1.0,
+            max_value=1.0,
+            value=0.40,
+            step=0.05
+        )
+
+        low_cells = results_geo.loc[
+            results_geo["index_score"] < threshold
+        ].copy()
+
+        st.metric(
+            "Количество ячеек ниже порога",
+            len(low_cells)
+        )
 
     if results_geo is not None:  # Экспорт доступен после успешного расчёта.
         st.download_button(  # Экспорт результата.
@@ -306,7 +326,17 @@ with map_col:  # Наполняем левую колонку.
 
         if min_val < max_val:  # Легенда нужна, когда значения различаются.
             colormap.add_to(m)  # Показываем легенду при разных значениях индекса.
-
+        if low_cells is not None and not low_cells.empty:
+            folium.GeoJson(
+                low_cells.to_json(drop_id=True),
+                name="Ячейки ниже порога",
+                style_function=lambda feature: {
+                    "color": "#0066ff",
+                    "weight": 2,
+                    "fillColor": "#3388ff",
+                    "fillOpacity": 0.15,
+                },
+            ).add_to(m)
         folium.LayerControl().add_to(m)  # Переключатель слоёв.
         west, south, east, north = results_geo.total_bounds  # Получаем границы гексагонального слоя.
         m.fit_bounds([[south, west], [north, east]], padding=(30, 30), max_zoom=15)  # Подбираем масштаб под результат и оставляем поля по краям.
